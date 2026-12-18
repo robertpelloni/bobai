@@ -41,3 +41,25 @@ family, under the same pattern as blib and btk.
 6. **Stabilization gate.** Combining work in this repo follows the gate
    Robert set Dec 18: library/tooling (btk/blib) and language (blang)
    stabilize first.
+
+---
+
+## Build instructions — added Dec 18, 2026 (documentation only; no build run)
+## Toolchain
+CMake + Ninja for the ggml line; ONNX Runtime uses its own build.py/CMake flow and is the heavy pin (provision Python and, optionally, CUDA tooling — CPU-only is the verification baseline).
+
+## Build order (against the pinned references)
+1. `libs/ggml` first (llama.cpp and whisper.cpp both build on it). 2. `libs/llama-cpp` (CMake, against the built ggml). 3. `libs/whisper-cpp` (same pattern). 4. `libs/onnxruntime` last and separately (`./build.sh --config Release` or the CMake flow).
+
+## Entry points
+ggml line: `cmake -S . -B build -G Ninja && ninja -C build`. ONNX Runtime: its documented `build.sh`/`build.py` entry.
+
+## Verification a builder runs first
+1. Pin audit against .gitmodules and registry §8. 2. Each project's own tests green. 3. Deterministic inference checks: a tiny public model (whisper 'tiny' on the bundled JFK sample; a small GGUF in llama.cpp) with fixed seeds — outputs compared to recorded references. No large model downloads in verification.
+
+**Standing constraints on any future build:** the pinned references are
+read-only inputs — never edit inside a submodule; all combined code lands in
+this repo's own tree. Licences are load-bearing: record provenance per
+component before absorbing anything. Any failure stops and is reported;
+nothing is claimed built on the strength of a command merely having run —
+verification output is the evidence.
